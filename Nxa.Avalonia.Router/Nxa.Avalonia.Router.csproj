@@ -1,13 +1,35 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <PackageId>Nxa.Avalonia.Router</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Nxa Lab</Authors>
+    <Description>Routing and navigation utilities for Avalonia UI, including nested router support.</Description>
+
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>avalonia;router;routing;navigation</PackageTags>
+
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/nxa-lab/nxa-avalonia-router</RepositoryUrl>
+
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
   </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Nxa.Avalonia.Provider" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../README.md"
+          Pack="true"
+          PackagePath="/" />
   </ItemGroup>
 
 </Project>
