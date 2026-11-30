@@ -15,7 +15,7 @@
     <!-- Other dependencies -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.9" />
-    <PackageVersion Include="Nxa.Avalonia.Provider" Version="0.1.1" />
+    <PackageVersion Include="Nxa.Avalonia.Provider" Version="0.1.2" />
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 </Project>

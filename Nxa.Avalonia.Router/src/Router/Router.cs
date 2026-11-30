@@ -4,7 +4,8 @@ namespace Nxa.Avalonia.Router;
 
 public sealed class Router
 {
-    private List<Router> Children { get; set; }
+    public string CurrentRoute { get; private set; }
+    public List<Route> Routes { get; set; } = new();
     public event Action<Control>? NavigationChanged;
 
     public void Map(
@@ -12,18 +13,36 @@ public sealed class Router
         Func<Control> pageFactory,
         Func<bool>? canNavigate = null)
     {
-        Routes.Add(path,new Route(path,pageFactory,canNavigate));
+        Routes.Add(new Route(path,pageFactory,canNavigate));
     }
-
-    public void NavigateTo(string url)
+    internal void RegisterChild(Router child)
     {
-        
-        // Match route
-        // Check canNavigate
-        // Create page
-        // Update current page
-        // Emit NavigationChanged
+        this.Children.Add(child);
     }
+    internal void UnregisterChildRoute(Router child)
+    {
+        this.Children.Remove(child);
+    }
+    public bool NavigateTo(string url)
+    {
+        var match = Routes
+            .Where(x => url == x.Path ||
+                        url.StartsWith(x.Path.TrimEnd('/') + "/"))
+            .OrderByDescending(x => x.Path.Length)
+            .FirstOrDefault();
 
-    private Dictionary<string, Route> Routes { get; } = new();
+        if (match == null)
+            return false;
+
+        if (match.CanNavigate?.Invoke() == false)
+            return false;
+
+        var remainingPath = url[match.Path.Length..].TrimStart('/');
+        CurrentRoute = match.Path;
+        NavigationChanged?.Invoke(match.PageFactory());
+
+        return true;
+    }
+    private Router Root {get;set;}
+    private List<Router> Children { get; set; } = new();
 }
