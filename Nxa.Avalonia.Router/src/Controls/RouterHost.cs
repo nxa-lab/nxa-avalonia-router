@@ -1,32 +1,53 @@
 using Avalonia.Controls;
-using Nxa.Avalonia.Router;
-using Nxa.Avalonia.Provider;
 using Avalonia.LogicalTree;
+using Nxa.Avalonia.Provider;
+using Nxa.Avalonia.Router;
+namespace Nxa.Avalonia.Router;
 public class RouterHost : ContentControl
 {
-    public Router Router { get; set; }
+    private Router? _parent;
+    private Router? _router;
 
-    public RouterHost(Router router)
+    public Router Router
     {
-        this.Router = router;
-        this.Router.NavigationChanged += (Control ctrl) => this.Content = ctrl;
+        get => _router!;
+        set
+        {
+            if (_router == value)
+                return;
+
+            if (_router != null)
+                _router.NavigationChanged -= OnNavigationChanged;
+
+            _router = value;
+            _router.NavigationChanged += OnNavigationChanged;
+        }
     }
-    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+
+    public RouterHost()
+    {
+    }
+
+    protected override void OnAttachedToLogicalTree(
+        LogicalTreeAttachmentEventArgs e)
     {
         base.OnAttachedToLogicalTree(e);
+
         _parent = this.TryFetchProvidedValue<Router>();
-        if (_parent != null)
-        {
-            _parent.RegisterChild(this.Router);
-        }
+        _parent?.RegisterChild(Router);
     }
-    protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+
+    protected override void OnDetachedFromLogicalTree(
+        LogicalTreeAttachmentEventArgs e)
     {
+        _parent?.UnregisterChildRoute(Router);
+        _parent = null;
+
         base.OnDetachedFromLogicalTree(e);
-        if (_parent != null)
-        {
-            _parent.UnregisterChildRoute(Router);
-        }
     }
-    private Router? _parent;
+
+    private void OnNavigationChanged(Control control)
+    {
+        Content = control;
+    }
 }

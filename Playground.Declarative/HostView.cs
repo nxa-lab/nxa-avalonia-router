@@ -21,7 +21,9 @@ public partial class HostView() : ViewBase()
         ]))
         .Content(new StackPanel().Children([
             new TextBlock().Text("Host View"),
-            new RouterHost(router),
+            new RouterHost(){
+                Router=router
+            },
         ]));
     }
 }

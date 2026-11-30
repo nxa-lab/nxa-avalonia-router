@@ -13,6 +13,6 @@ public partial class WrapperPage() : ViewBase()
     };
     protected override object Build()
     {
-        return new RouterHost(nestedRoute);
+        return new RouterHost();
     }
 }

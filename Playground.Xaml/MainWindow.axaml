@@ -1,9 +1,36 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:router="using:Nxa.Avalonia.Router"
+        xmlns:local="using:Playground.Xaml"
         x:Class="Playground.Xaml.MainWindow"
-        Title="Playground.Xaml">
-    Welcome to Avalonia!
+        Width="800"
+        Height="500"
+        Title="Router Playground">
+
+    <Grid ColumnDefinitions="200,*">
+
+        <!-- Navigation -->
+        <StackPanel Grid.Column="0" Spacing="8" Margin="12">
+            <TextBlock Text="Navigation"
+                       FontSize="20"
+                       FontWeight="Bold"/>
+
+            <Button Content="Home"
+                    Click="OnHomeClick"/>
+
+            <Button Content="Settings"
+                    Click="OnSettingsClick"/>
+        </StackPanel>
+
+        <!-- Routed content -->
+        <Border Grid.Column="1"
+                Padding="20"
+                BorderThickness="1"
+                BorderBrush="Gray">
+
+            <router:RouterHost x:Name="MainRouter"/>
+
+        </Border>
+
+    </Grid>
 </Window>

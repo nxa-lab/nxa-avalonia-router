@@ -17,4 +17,8 @@
     </PackageReference>
     <PackageReference Include="Nxa.Avalonia.Provider" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Nxa.Avalonia.Router/Nxa.Avalonia.Router.csproj" />
+  </ItemGroup>
 </Project>

@@ -4,7 +4,7 @@ namespace Nxa.Avalonia.Router;
 
 public sealed class Router
 {
-    public string CurrentRoute { get; private set; }
+    public string? CurrentRoute { get; private set; }
     public List<Route> Routes { get; set; } = new();
     public event Action<Control>? NavigationChanged;
 
@@ -43,6 +43,6 @@ public sealed class Router
 
         return true;
     }
-    private Router Root {get;set;}
+    private Router? Root {get;set;}
     private List<Router> Children { get; set; } = new();
 }
