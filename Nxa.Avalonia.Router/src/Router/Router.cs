@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-
 namespace Nxa.Avalonia.Router;
 
 public sealed class Router
@@ -15,6 +13,12 @@ public sealed class Router
     private Router? Root { get; set; }
 
     private List<Router> Children { get; set; } = [];
+    private RouterOutlet? _outlet;
+
+    internal RouterOutlet? Outlet => _outlet;
+
+    internal event Action<RouterOutlet?>? OutletChanged;
+
 
     public void Map(Route route)
     {
@@ -31,7 +35,27 @@ public sealed class Router
     {
         Children.Remove(child);
     }
+    internal void RegisterOutlet(RouterOutlet outlet)
+    {
+        if (_outlet == outlet)
+            return;
 
+        if (_outlet != null)
+            throw new InvalidOperationException(
+                "A Router can only have one RouterOutlet.");
+
+        _outlet = outlet;
+        OutletChanged?.Invoke(outlet);
+    }
+
+    internal void UnregisterOutlet(RouterOutlet outlet)
+    {
+        if (_outlet != outlet)
+            return;
+
+        _outlet = null;
+        OutletChanged?.Invoke(null);
+    }
     private static string[] PathToSegments(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || path == "/")

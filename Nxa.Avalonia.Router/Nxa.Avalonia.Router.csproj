@@ -7,13 +7,18 @@
     <Nullable>enable</Nullable>
 
     <PackageId>Nxa.Avalonia.Router</PackageId>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <Authors>Nxa Lab</Authors>
     <Description>Routing and navigation utilities for Avalonia UI, including nested router support.</Description>
 
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>avalonia;router;routing;navigation</PackageTags>
-
+    <PackageReleaseNotes>
+      Added recursive nested routing with RouterOutlet.
+      Added automatic child RouterHost creation.
+      Added support for multiple levels of nested routes.
+      Improved router lifecycle management.
+    </PackageReleaseNotes>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/nxa-lab/nxa-avalonia-router</RepositoryUrl>
 
