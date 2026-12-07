@@ -4,45 +4,132 @@ namespace Nxa.Avalonia.Router;
 
 public sealed class Router
 {
-    public string? CurrentRoute { get; private set; }
-    public List<Route> Routes { get; set; } = new();
-    public event Action<Control>? NavigationChanged;
+    public string InitialRoute { get; set; } = "/";
 
-    public void Map(
-        string path,
-        Func<Control> pageFactory,
-        Func<bool>? canNavigate = null)
+    public string? CurrentRoute { get; private set; }
+
+    public List<Route> Routes { get; set; } = [];
+
+    public event Action<RouteMatch>? NavigationChanged;
+
+    private Router? Root { get; set; }
+
+    private List<Router> Children { get; set; } = [];
+
+    public void Map(Route route)
     {
-        Routes.Add(new Route(path,pageFactory,canNavigate));
+        Routes.Add(route);
     }
+
     internal void RegisterChild(Router child)
     {
-        this.Children.Add(child);
+        if (!Children.Contains(child))
+            Children.Add(child);
     }
+
     internal void UnregisterChildRoute(Router child)
     {
-        this.Children.Remove(child);
+        Children.Remove(child);
     }
-    public bool NavigateTo(string url)
+
+    private static string[] PathToSegments(string path)
     {
-        var match = Routes
-            .Where(x => url == x.Path ||
-                        url.StartsWith(x.Path.TrimEnd('/') + "/"))
-            .OrderByDescending(x => x.Path.Length)
-            .FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(path) || path == "/")
+            return [];
+
+        return path.Trim('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    public RouteMatch? MatchRoute(string path, object? data = null)
+    {
+        var destination = PathToSegments(path);
+
+        RouteMatch? bestMatch = null;
+
+        foreach (var route in Routes)
+        {
+            var pattern = PathToSegments(route.Path);
+
+            if (pattern.Length > destination.Length)
+                continue;
+
+            var parameters = new Dictionary<string, string>();
+            var matches = true;
+
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                var current = pattern[i];
+                var target = destination[i];
+
+                if (current.StartsWith('{') && current.EndsWith('}'))
+                {
+                    var name = current[1..^1];
+
+                    if (string.IsNullOrWhiteSpace(name))
+                    {
+                        matches = false;
+                        break;
+                    }
+
+                    parameters[name] = Uri.UnescapeDataString(target);
+                    continue;
+                }
+
+                if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
+                {
+                    matches = false;
+                    break;
+                }
+            }
+
+            if (!matches)
+                continue;
+
+            if (bestMatch != null &&
+                bestMatch.Context.FullPath.Length >= route.Path.Length)
+                continue;
+
+            var remaining = destination.Skip(pattern.Length).ToArray();
+
+            bestMatch = new RouteMatch
+            {
+                Route = route,
+                RemainingPath = remaining.Length == 0
+                    ? "/"
+                    : "/" + string.Join("/", remaining),
+
+                Context = new Route.Context
+                {
+                    Parameters = parameters,
+                    Data = data,
+                    FullPath = path
+                }
+            };
+        }
+
+        return bestMatch;
+    }
+
+    public bool NavigateTo(string url, object? data = null)
+    {
+        var match = MatchRoute(url, data);
 
         if (match == null)
             return false;
 
-        if (match.CanNavigate?.Invoke() == false)
-            return false;
+        if (match.Route.NavigationGuard != null)
+        {
+            var redirect = match.Route.NavigationGuard();
 
-        var remainingPath = url[match.Path.Length..].TrimStart('/');
-        CurrentRoute = match.Path;
-        NavigationChanged?.Invoke(match.PageFactory());
+            if (redirect != null)
+                return NavigateTo(redirect, data);
+        }
+
+        CurrentRoute = url;
+
+        NavigationChanged?.Invoke(match);
 
         return true;
     }
-    private Router? Root {get;set;}
-    private List<Router> Children { get; set; } = new();
 }

@@ -1,8 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Nxa.Avalonia.Provider;
-using Nxa.Avalonia.Router;
+
 namespace Nxa.Avalonia.Router;
+
 public class RouterHost : ContentControl
 {
     private Router? _parent;
@@ -20,12 +21,21 @@ public class RouterHost : ContentControl
                 _router.NavigationChanged -= OnNavigationChanged;
 
             _router = value;
-            _router.NavigationChanged += OnNavigationChanged;
+
+            if (_router != null)
+            {
+                _router.NavigationChanged += OnNavigationChanged;
+            }
         }
     }
 
     public RouterHost()
     {
+    }
+
+    private void OnNavigationChanged(RouteMatch match)
+    {
+        Content = match.Route.PageFactory(match.Context);
     }
 
     protected override void OnAttachedToLogicalTree(
@@ -34,7 +44,11 @@ public class RouterHost : ContentControl
         base.OnAttachedToLogicalTree(e);
 
         _parent = this.TryFetchProvidedValue<Router>();
+
         _parent?.RegisterChild(Router);
+
+        if (_parent == null && Router.CurrentRoute == null)
+            Router.NavigateTo(Router.InitialRoute);
     }
 
     protected override void OnDetachedFromLogicalTree(
@@ -44,10 +58,5 @@ public class RouterHost : ContentControl
         _parent = null;
 
         base.OnDetachedFromLogicalTree(e);
-    }
-
-    private void OnNavigationChanged(Control control)
-    {
-        Content = control;
     }
 }

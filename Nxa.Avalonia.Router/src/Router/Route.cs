@@ -4,17 +4,21 @@ namespace Nxa.Avalonia.Router;
 
 public sealed class Route
 {
-    public string Path { get; }
-    public Func<Control> PageFactory { get; }
-    public Func<bool>? CanNavigate { get; }
+    public string Path { get; set; } = "/";
 
-    public Route(
-        string path,
-        Func<Control> pageFactory,
-        Func<bool>? canNavigate = null)
+    public Func<Context, Control> PageFactory { get; set; }
+        = _ => new ContentControl();
+
+    public Func<string?>? NavigationGuard { get; set; }
+
+    public List<Route> Children { get; set; } = [];
+
+    public sealed class Context
     {
-        Path = path;
-        PageFactory = pageFactory;
-        CanNavigate = canNavigate;
+        public Dictionary<string, string> Parameters { get; set; } = [];
+
+        public object? Data { get; set; }
+
+        public string FullPath { get; set; } = "/";
     }
 }
