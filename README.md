@@ -1,15 +1,17 @@
 # Nxa.Avalonia.Router
 
-A path-based routing library for [Avalonia UI](https://avaloniaui.net/) that lets you build composable views using URL-like paths.
+A path-based routing library for [Avalonia UI](https://avaloniaui.net/) that brings URL-style navigation to Avalonia applications.
 
-`Nxa.Avalonia.Router` provides a simple way to map paths to Avalonia controls and navigate between views using `RouterHost`.
+`Nxa.Avalonia.Router` provides a composable navigation system that lets you map paths to Avalonia controls, extract route parameters, and embed independent routers within your application.
 
 ## Features
 
-- **Path-based navigation** – Map paths to views and navigate using URL-like strings.
-- **Composable views** – Embed `RouterHost` controls in your application.
-- **Navigation guards** – Optionally control whether a route can be activated.
-- **Declarative UI support** – Works with both standard Avalonia XAML and Avalonia.Markup.Declarative.
+- **Path-based navigation** – Navigate between views using URL-like paths.
+- **Route parameters** – Define dynamic routes such as `/users/{id}` and access extracted parameters.
+- **Nested routing** – Embed independent routers using `RouterHost` to build hierarchical navigation structures.
+- **Composable views** – Place router hosts inside existing application layouts.
+- **Navigation guards** – Control whether a route can be activated.
+- **Declarative UI support** – Compatible with standard Avalonia XAML and Avalonia.Markup.Declarative.
 
 ## Installation
 
@@ -21,40 +23,48 @@ dotnet add package Nxa.Avalonia.Router
 
 The package depends on Avalonia and `Nxa.Avalonia.Provider`.
 
-## Basic usage
+## Basic Usage
 
-### 1. Create a router
+### 1. Create a Router
 
-Register routes by associating a path with a control factory.
+Create a router and register routes by associating paths with control factories.
 
 ```csharp
 var router = new Router
 {
     Routes =
     [
-        new("/Home", () => new HomePage()),
-        new("/Settings", () => new SettingsPage())
+        new()
+        {
+            Path = "/",
+            PageFactory = ctx => new HomePage()
+        },
+        new()
+        {
+            Path = "/Settings",
+            PageFactory = ctx => new SettingsPage()
+        }
     ]
 };
 ```
 
 ### 2. Add a RouterHost
 
-A `RouterHost` displays the control produced by the router.
+A `RouterHost` displays the view associated with the current route.
 
-With XAML:
+**XAML**
 
 ```xml
 <router:RouterHost x:Name="MainRouter" />
 ```
 
-Assign the router in the code-behind:
+Assign the router in code-behind:
 
 ```csharp
 MainRouter.Router = router;
 ```
 
-With Avalonia.Markup.Declarative:
+**Avalonia.Markup.Declarative**
 
 ```csharp
 new RouterHost
@@ -65,38 +75,15 @@ new RouterHost
 
 ### 3. Navigate
 
-Call `NavigateTo` with the desired path:
+Use `NavigateTo` to navigate to a registered path.
 
 ```csharp
-router.NavigateTo("/Home");
+router.NavigateTo("/");
 router.NavigateTo("/Settings");
 ```
 
-`NavigateTo` returns `true` when a matching route is found and navigation is allowed; otherwise, it returns `false`.
+`NavigateTo` returns `true` when navigation succeeds and `false` when no matching route is found or navigation is rejected.
 
-## Navigation guards
+## Route Parameters
 
-Routes can optionally define a navigation guard:
-
-```csharp
-var router = new Router
-{
-    Routes =
-    [
-        new("/Home", () => new HomePage()),
-        new("/Admin", () => new AdminPage(), () => user.IsAdmin)
-    ]
-};
-```
-
-The guard is evaluated before navigation. If it returns `false`, navigation is rejected.
-
-## Requirements
-
-- .NET 10
-- Avalonia UI 12.2 or later
-- Nxa.Avalonia.Provider
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+Routes
