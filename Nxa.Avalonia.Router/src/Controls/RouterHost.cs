@@ -11,6 +11,8 @@ public class RouterHost : ContentControl
     private Router? _childRouter;
     private RouterOutlet? _childOutlet;
     private bool _isAttached;
+    private RouteMatch? _currentMatch;
+
     public Router Router
     {
         get => _router!;
@@ -30,11 +32,45 @@ public class RouterHost : ContentControl
         }
     }
 
+    private static bool SameContext(
+        Route.Context a,
+        Route.Context b)
+    {
+        if (!Equals(a.Data, b.Data))
+            return false;
+
+        if (a.Parameters.Count != b.Parameters.Count)
+            return false;
+
+        return a.Parameters.All(x =>
+            b.Parameters.TryGetValue(x.Key, out var value) &&
+            Equals(x.Value, value));
+    }
+
     private void OnNavigationChanged(RouteMatch match)
     {
+        // Reuse the current page and child router when
+        // the matched parent route and its context are unchanged.
+        if (_currentMatch != null &&
+            ReferenceEquals(_currentMatch.Route, match.Route) &&
+            SameContext(_currentMatch.Context, match.Context))
+        {
+            if (_childRouter != null)
+            {
+                _childRouter.NavigateTo(match.RemainingPath);
+                return;
+            }
+
+            if (match.Route.Children.Count == 0)
+                return;
+        }
+
+        // Parent route changed: replace its child hierarchy.
         DisposeChildRouter();
 
         var page = match.Route.PageFactory(match.Context);
+
+        _currentMatch = match;
 
         if (match.Route.Children.Count == 0)
         {
@@ -102,7 +138,6 @@ public class RouterHost : ContentControl
     protected override void OnAttachedToLogicalTree(
         LogicalTreeAttachmentEventArgs e)
     {
-
         _isAttached = true;
         base.OnAttachedToLogicalTree(e);
 
@@ -114,8 +149,6 @@ public class RouterHost : ContentControl
         LogicalTreeAttachmentEventArgs e)
     {
         _isAttached = false;
-        DisposeChildRouter();
-
         base.OnDetachedFromLogicalTree(e);
     }
 }
