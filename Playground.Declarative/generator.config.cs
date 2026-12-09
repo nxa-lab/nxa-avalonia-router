@@ -1,4 +1,4 @@
 using Nxa.Avalonia.Router;
 using Avalonia.Markup.Declarative;
 
-[assembly: GenerateMarkupExtensionsForAvalonia(true)]
+[assembly: GenerateMarkupExtensionsForAssembly(typeof(RouterHost))]

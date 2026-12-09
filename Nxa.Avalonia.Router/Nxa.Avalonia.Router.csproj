@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
 
     <PackageId>Nxa.Avalonia.Router</PackageId>
-    <Version>0.2.3</Version>
+    <Version>0.2.4</Version>
     <Authors>Nxa Lab</Authors>
     <Description>Routing and navigation utilities for Avalonia UI, including nested router support.</Description>
 
