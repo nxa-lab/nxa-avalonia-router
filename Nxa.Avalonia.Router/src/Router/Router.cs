@@ -1,3 +1,8 @@
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Nxa.Avalonia.Router;
 
 public sealed class Router
@@ -13,13 +18,15 @@ public sealed class Router
     private Router? Root { get; set; }
 
     private List<Router> Children { get; set; } = [];
+
     private RouterOutlet? _outlet;
 
     internal RouterOutlet? Outlet => _outlet;
 
     internal event Action<RouterOutlet?>? OutletChanged;
 
-    private IBackNavigationStrategy _backNavigationStrategy = new HistoryBackStrategy();
+    private IBackNavigationStrategy _backNavigationStrategy =
+        new HistoryBackStrategy();
 
     public IBackNavigationStrategy BackNavigationStrategy
     {
@@ -27,6 +34,7 @@ public sealed class Router
         set => _backNavigationStrategy = value
             ?? throw new ArgumentNullException(nameof(value));
     }
+
     public void Map(Route route)
     {
         Routes.Add(route);
@@ -42,6 +50,7 @@ public sealed class Router
     {
         Children.Remove(child);
     }
+
     internal void RegisterOutlet(RouterOutlet outlet)
     {
         if (_outlet == outlet)
@@ -63,6 +72,7 @@ public sealed class Router
         _outlet = null;
         OutletChanged?.Invoke(null);
     }
+
     private static string[] PathToSegments(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || path == "/")
@@ -71,16 +81,24 @@ public sealed class Router
         return path.Trim('/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries);
     }
+
     public RouteMatch? FindParent(RouteMatch current)
     {
         ArgumentNullException.ThrowIfNull(current);
 
         var segments = PathToSegments(current.Context.FullPath);
 
-        return FindParentRecursive(Routes, null, segments, current.Context.FullPath, current.Context.Data);
+        return FindParentRecursive(
+            this,
+            Routes,
+            null,
+            segments,
+            current.Context.FullPath,
+            current.Context.Data);
     }
 
     private static RouteMatch? FindParentRecursive(
+        Router router,
         IEnumerable<Route> routes,
         RouteMatch? parent,
         string[] destination,
@@ -114,7 +132,10 @@ public sealed class Router
 
                     parameters[name] = Uri.UnescapeDataString(target);
                 }
-                else if (!string.Equals(segment, target, StringComparison.OrdinalIgnoreCase))
+                else if (!string.Equals(
+                    segment,
+                    target,
+                    StringComparison.OrdinalIgnoreCase))
                 {
                     matches = false;
                     break;
@@ -132,8 +153,10 @@ public sealed class Router
                 RemainingPath = remaining.Length == 0
                     ? "/"
                     : "/" + string.Join("/", remaining),
+
                 Context = new Route.Context
                 {
+                    Router = router,
                     Parameters = parameters,
                     Data = data,
                     FullPath = fullPath
@@ -144,6 +167,7 @@ public sealed class Router
                 return parent;
 
             var childMatch = FindParentRecursive(
+                router,
                 route.Children,
                 match,
                 remaining,
@@ -158,6 +182,7 @@ public sealed class Router
 
         return null;
     }
+
     public RouteMatch? MatchRoute(string path, object? data = null)
     {
         var destination = PathToSegments(path);
@@ -193,7 +218,10 @@ public sealed class Router
                     continue;
                 }
 
-                if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(
+                    current,
+                    target,
+                    StringComparison.OrdinalIgnoreCase))
                 {
                     matches = false;
                     break;
@@ -218,6 +246,7 @@ public sealed class Router
 
                 Context = new Route.Context
                 {
+                    Router = this,
                     Parameters = parameters,
                     Data = data,
                     FullPath = path
@@ -266,6 +295,8 @@ public sealed class Router
         if (previous is null)
             return false;
 
-        return NavigateTo(previous.Context.FullPath, previous.Context.Data);
+        return NavigateTo(
+            previous.Context.FullPath,
+            previous.Context.Data);
     }
 }

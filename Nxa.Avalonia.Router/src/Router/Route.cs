@@ -15,6 +15,7 @@ public sealed class Route
 
     public sealed class Context
     {
+        public Router Router { get; set; }
         public Dictionary<string, string> Parameters { get; set; } = [];
 
         public object? Data { get; set; }
