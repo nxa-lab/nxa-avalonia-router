@@ -53,6 +53,9 @@ public partial class HostView : ViewBase
             .Drawer(
                 new StackPanel().Children([
                     new Button()
+                        .Content("Go Back")
+                        .OnClick(_ => router.GoBack()),
+                    new Button()
                         .Content("Home")
                         .OnClick(_ => router.NavigateTo("/Home")),
 
@@ -78,7 +81,7 @@ public partial class HostView : ViewBase
     }
     private static Control CreateLayout(string title)
     {
-        return new StackPanel().OnAttachedToLogicalTree(_=>Console.WriteLine($"Layout {title} Attached")).Children([
+        return new StackPanel().OnAttachedToLogicalTree(_ => Console.WriteLine($"Layout {title} Attached")).Children([
             new TextBlock().Text(title),
         new RouterOutlet()
         ]);
@@ -86,7 +89,7 @@ public partial class HostView : ViewBase
 
     private static Control CreatePage(string title)
     {
-        return new StackPanel().OnAttachedToLogicalTree(_=>Console.WriteLine($"Page {title} Attached")).Children([
+        return new StackPanel().OnAttachedToLogicalTree(_ => Console.WriteLine($"Page {title} Attached")).Children([
             new TextBlock().Text(title)
         ]);
     }
