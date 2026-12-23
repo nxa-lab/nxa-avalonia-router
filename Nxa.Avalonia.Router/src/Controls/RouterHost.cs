@@ -86,11 +86,19 @@ public class RouterHost : ContentControl
 
         _childOutlet = outlet;
 
+        var basePath = RouterUrl.Combine(
+            _router!.BasePath,
+            GetRelativeBasePath(match.Context.FullPath, match.RemainingPath));
+
         _childRouter = new Router
         {
             Routes = match.Route.Children,
-            InitialRoute = match.RemainingPath
+            InitialRoute = match.RemainingPath,
+            BasePath = basePath,
+            Parent = _router
         };
+
+        _router.ActiveChild = _childRouter;
 
         _childHost = new RouterHost
         {
@@ -130,9 +138,31 @@ public class RouterHost : ContentControl
         _childOutlet?.AttachRouter(null);
         _childOutlet?.Content = null;
 
+        if (_router?.ActiveChild == _childRouter)
+            _router.ActiveChild = null;
+
+        if (_childRouter != null)
+            _childRouter.Parent = null;
+
         _childOutlet = null;
         _childHost = null;
         _childRouter = null;
+    }
+
+    private static string GetRelativeBasePath(
+        string fullPath,
+        string remainingPath)
+    {
+        var full = RouterUrl.ToPath(fullPath);
+        var remaining = RouterUrl.ToPath(remainingPath);
+
+        if (remaining == "/")
+            return full == "/" ? "" : full.TrimEnd('/');
+
+        if (!full.EndsWith(remaining, StringComparison.OrdinalIgnoreCase))
+            return "";
+
+        return full[..^remaining.Length].TrimEnd('/');
     }
 
     protected override void OnAttachedToLogicalTree(

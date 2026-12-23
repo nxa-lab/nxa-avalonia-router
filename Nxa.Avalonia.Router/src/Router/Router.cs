@@ -15,7 +15,39 @@ public sealed class Router
 
     public event Action<RouteMatch>? NavigationChanged;
 
-    private Router? Root { get; set; }
+    /// <summary>
+    /// Raised at the root router whenever the active path of the router
+    /// hierarchy changes. The value is the full path from the root.
+    /// </summary>
+    public event Action<string>? UrlChanged;
+
+    internal Router? Parent { get; set; }
+
+    internal Router? ActiveChild { get; set; }
+
+    /// <summary>
+    /// The absolute path prefix of this router inside its parent hierarchy.
+    /// The root router has an empty base path.
+    /// </summary>
+    internal string BasePath { get; set; } = "";
+
+    /// <summary>
+    /// The full path of the deepest active router in the hierarchy.
+    /// </summary>
+    public string CurrentFullPath
+    {
+        get
+        {
+            var router = this;
+
+            while (router.ActiveChild is { } child)
+                router = child;
+
+            return RouterUrl.Combine(
+                router.BasePath,
+                router.CurrentRoute ?? router.InitialRoute);
+        }
+    }
 
     private List<Router> Children { get; set; } = [];
 
@@ -75,10 +107,12 @@ public sealed class Router
 
     private static string[] PathToSegments(string path)
     {
-        if (string.IsNullOrWhiteSpace(path) || path == "/")
+        var clean = RouterUrl.ToPath(path);
+
+        if (clean == "/")
             return [];
 
-        return path.Trim('/')
+        return clean.Trim('/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries);
     }
 
@@ -154,13 +188,7 @@ public sealed class Router
                     ? "/"
                     : "/" + string.Join("/", remaining),
 
-                Context = new Route.Context
-                {
-                    Router = router,
-                    Parameters = parameters,
-                    Data = data,
-                    FullPath = fullPath
-                }
+                Context = CreateContext(router, parameters, data, fullPath)
             };
 
             if (remaining.Length == 0)
@@ -244,13 +272,7 @@ public sealed class Router
                     ? "/"
                     : "/" + string.Join("/", remaining),
 
-                Context = new Route.Context
-                {
-                    Router = this,
-                    Parameters = parameters,
-                    Data = data,
-                    FullPath = path
-                }
+                Context = CreateContext(this, parameters, data, path)
             };
         }
 
@@ -278,7 +300,45 @@ public sealed class Router
 
         NavigationChanged?.Invoke(match);
 
+        RaiseUrlChanged();
+
         return true;
+    }
+
+    /// <summary>
+    /// Navigates to an application or web URL.
+    /// <c>nxa://home/settings?tab=1</c> is routed as <c>/home/settings?tab=1</c>.
+    /// </summary>
+    public bool NavigateToUrl(string url, object? data = null)
+        => NavigateTo(RouterUrl.ToPathAndQuery(url), data);
+
+    private void RaiseUrlChanged()
+    {
+        var root = this;
+
+        while (root.Parent is { } parent)
+            root = parent;
+
+        root.UrlChanged?.Invoke(root.CurrentFullPath);
+    }
+
+    private static Route.Context CreateContext(
+        Router router,
+        Dictionary<string, string> parameters,
+        object? data,
+        string fullPath)
+    {
+        var parts = RouterUrl.Parse(fullPath);
+
+        return new Route.Context
+        {
+            Router = router,
+            Parameters = parameters,
+            Query = RouterUrl.ParseQuery(parts.Query),
+            Fragment = parts.Fragment,
+            Data = data,
+            FullPath = fullPath
+        };
     }
 
     public bool GoBack()
