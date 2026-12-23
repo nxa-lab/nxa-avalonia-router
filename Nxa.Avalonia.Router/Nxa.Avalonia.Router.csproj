@@ -7,15 +7,15 @@
     <Nullable>enable</Nullable>
 
     <PackageId>Nxa.Avalonia.Router</PackageId>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Authors>Nxa Lab</Authors>
     <Description>Routing and navigation utilities for Avalonia UI, including nested router support.</Description>
 
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>avalonia;router;routing;navigation</PackageTags>
     <PackageReleaseNotes>
-      Stack Base History and Go Back Method ion router,
-      added Router to pageFactory context to be able to navigate in the builder
+      DeepLinking
+      url sync in browser
     </PackageReleaseNotes>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/nxa-lab/nxa-avalonia-router</RepositoryUrl>
