@@ -15,6 +15,16 @@
                        FontSize="20"
                        FontWeight="Bold"/>
 
+            <TextBlock Text="Address"
+                       FontWeight="Bold"/>
+
+            <TextBox x:Name="UrlBox"
+                     PlaceholderText="/home"
+                     KeyDown="OnUrlKeyDown"/>
+
+            <Button Content="Go"
+                    Click="OnGoClick"/>
+
             <Button Content="Home"
                     Click="OnHomeClick"/>
 

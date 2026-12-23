@@ -6,6 +6,7 @@
     <!-- Avalonia -->
     <PackageVersion Include="Avalonia" Version="[12.2.0,)" />
     <PackageVersion Include="Avalonia.Desktop" Version="[12.2.0,)" />
+    <PackageVersion Include="Avalonia.Browser" Version="[12.2.0,)" />
     <PackageVersion Include="Avalonia.Themes.Fluent2" Version="[12.2.0,)" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="[12.2.0,)" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="[2.2.3,)" />
@@ -19,5 +20,9 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="[10.0.9,)" />
     <PackageVersion Include="Nxa.Avalonia.Provider" Version="[0.1.5,)" />
     <PackageVersion Include="Tmds.DBus.Protocol" Version="[0.94.1,)" />
+
+    <!-- Tests -->
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="[12.2.0,)" />
   </ItemGroup>
 </Project>

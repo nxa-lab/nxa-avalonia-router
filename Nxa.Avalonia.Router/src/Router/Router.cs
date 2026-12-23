@@ -184,9 +184,7 @@ public sealed class Router
             var match = new RouteMatch
             {
                 Route = route,
-                RemainingPath = remaining.Length == 0
-                    ? "/"
-                    : "/" + string.Join("/", remaining),
+                RemainingPath = BuildRemainingPath(remaining, fullPath),
 
                 Context = CreateContext(router, parameters, data, fullPath)
             };
@@ -216,6 +214,7 @@ public sealed class Router
         var destination = PathToSegments(path);
 
         RouteMatch? bestMatch = null;
+        var bestPatternLength = -1;
 
         foreach (var route in Routes)
         {
@@ -259,18 +258,18 @@ public sealed class Router
             if (!matches)
                 continue;
 
-            if (bestMatch != null &&
-                bestMatch.Context.FullPath.Length >= route.Path.Length)
+            // Prefer the most specific route regardless of registration order.
+            if (pattern.Length <= bestPatternLength)
                 continue;
+
+            bestPatternLength = pattern.Length;
 
             var remaining = destination.Skip(pattern.Length).ToArray();
 
             bestMatch = new RouteMatch
             {
                 Route = route,
-                RemainingPath = remaining.Length == 0
-                    ? "/"
-                    : "/" + string.Join("/", remaining),
+                RemainingPath = BuildRemainingPath(remaining, path),
 
                 Context = CreateContext(this, parameters, data, path)
             };
@@ -283,7 +282,10 @@ public sealed class Router
     {
         var match = MatchRoute(url, data);
 
-        if (match == null)
+        // A leaf route only matches the whole path.
+        // Routes with children consume the remainder through a RouterOutlet.
+        if (match == null ||
+            (match.Route.Children.Count == 0 && match.RemainingPath != "/"))
             return false;
 
         if (match.Route.NavigationGuard != null)
@@ -320,6 +322,23 @@ public sealed class Router
             root = parent;
 
         root.UrlChanged?.Invoke(root.CurrentFullPath);
+    }
+
+    private static string BuildRemainingPath(string[] remaining, string fullPath)
+    {
+        if (remaining.Length == 0)
+            return "/";
+
+        var path = "/" + string.Join("/", remaining);
+        var parts = RouterUrl.Parse(fullPath);
+
+        if (!string.IsNullOrEmpty(parts.Query))
+            path += "?" + parts.Query;
+
+        if (!string.IsNullOrEmpty(parts.Fragment))
+            path += "#" + parts.Fragment;
+
+        return path;
     }
 
     private static Route.Context CreateContext(

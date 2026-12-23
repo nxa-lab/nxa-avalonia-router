@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Nxa Router Playground
+Exec=/path/to/Playground.Xaml %u
+MimeType=x-scheme-handler/nxa;
+Terminal=false

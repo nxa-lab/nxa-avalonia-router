@@ -28,15 +28,18 @@ public sealed class RouterUrlSync : IDisposable
     /// Call once during startup. The current history entry is replaced
     /// with the resolved route so no extra entry is created.
     /// </summary>
-    public void Pull()
+    /// <param name="defaultPath">
+    /// Route to use when the history is empty or at the site root.
+    /// </param>
+    public void Pull(string? defaultPath = null)
     {
         if (_disposed)
             return;
 
         var path = _history.GetCurrentPath();
 
-        if (string.IsNullOrWhiteSpace(path))
-            path = "/";
+        if (string.IsNullOrWhiteSpace(path) || (path == "/" && defaultPath is not null))
+            path = defaultPath ?? "/";
 
         NavigateFromHistory(path);
 
@@ -52,8 +55,16 @@ public sealed class RouterUrlSync : IDisposable
 
         try
         {
-            if (!_router.NavigateTo(path) && RouterUrl.ToPath(path) != "/")
-                _router.NavigateTo("/");
+            var navigated = _router.NavigateTo(path);
+
+            if (!navigated && RouterUrl.ToPath(path) != "/")
+                navigated = _router.NavigateTo("/");
+
+            if (navigated &&
+                !string.Equals(_router.CurrentFullPath, path, StringComparison.Ordinal))
+            {
+                _history.Replace(_router.CurrentFullPath);
+            }
         }
         finally
         {

@@ -12,6 +12,9 @@ A path-based routing library for [Avalonia UI](https://avaloniaui.net/) that bri
 - **Nested routing** – Build hierarchical navigation structures using `RouterHost` and `RouterOutlet`.
 - **Composable views** – Place router hosts inside existing application layouts.
 - **Navigation guards** – Control whether a route can be activated or redirect navigation.
+- **URL navigation** – Route application and web URLs such as `nxa://home/settings?tab=1`.
+- **Deep linking** – Receive URLs from the operating system on Windows, Linux and macOS.
+- **Browser URL sync** – Keep the router and the browser address bar in sync in WebAssembly apps.
 - **Declarative UI support** – Compatible with standard Avalonia XAML and Avalonia.Markup.Declarative.
 
 ## Installation
@@ -251,6 +254,96 @@ new()
 ```
 
 If the guard returns `/login`, navigation is redirected to that path.
+
+## URL Navigation
+
+`Router` can route application and web URLs directly. For custom schemes the URI
+host becomes the first path segment:
+
+```csharp
+router.NavigateToUrl("nxa://home/settings?tab=1");
+// same as router.NavigateTo("/home/settings?tab=1");
+
+router.NavigateToUrl("https://example.com/home/settings");
+// web URLs ignore the host -> /home/settings
+```
+
+Matched route contexts expose the query string and fragment:
+
+```csharp
+PageFactory = ctx =>
+{
+    var tab = ctx.Query["tab"];   // from ?tab=1
+    var section = ctx.Fragment;   // from #details
+    return new SettingsPage(tab, section);
+};
+```
+
+## Deep Linking
+
+Pass a URL received from the operating system to the router:
+
+- **Windows / Linux** – the URL arrives as a command line argument.
+- **macOS / mobile** – subscribe to the activatable lifetime.
+
+```csharp
+// Windows and Linux
+var args = (Application.Current?.ApplicationLifetime
+    as IClassicDesktopStyleApplicationLifetime)?.Args;
+
+var url = RouterUrlActivation.FromArgs(args);
+
+if (url != null)
+    router.NavigateToUrl(url);
+
+// macOS and mobile
+RouterUrlActivation.Attach(
+    Application.Current!,
+    url => router.NavigateToUrl(url));
+```
+
+Registration snippets for the `nxa://` scheme are in
+[`docs/deep-linking`](docs/deep-linking/README.md).
+
+## Browser URL Sync
+
+In an Avalonia browser (WebAssembly) app, keep the router in sync with the
+address bar:
+
+```csharp
+var history = new BrowserRouteUrlHistory();
+var sync = new RouterUrlSync(router, history);
+
+// Apply the URL the page was opened with.
+// The optional argument is used when the URL is the site root.
+sync.Pull("/");
+```
+
+After that:
+
+- Router navigation calls `history.pushState`.
+- Browser back/forward (`popstate`) navigates the router.
+- Redirects and startup use `history.replaceState`.
+
+`BrowserRouteUrlHistory` is included in the browser target of the package. Any
+other address bar (web view, in-app URL box) can implement `IRouteUrlHistory`
+and use the same `RouterUrlSync`.
+
+If the app is hosted under a sub path, pass it to the constructor:
+`new BrowserRouteUrlHistory("/app")`.
+
+## Nested URL Paths
+
+Nested routers report their combined path through `Router.CurrentFullPath`,
+and the root router raises `UrlChanged` whenever any level navigates. This is
+what lets a nested layout route such as `/dashboard/profile` stay in sync with
+the address bar.
+
+## Tests
+
+```bash
+dotnet test --project Nxa.Avalonia.Router.Tests/Nxa.Avalonia.Router.Tests.csproj
+```
 
 ## Declarative UI Support
 

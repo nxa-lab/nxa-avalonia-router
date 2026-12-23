@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Router Browser Playground</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Must match where the app is hosted, so assets resolve on deep links.
+      Use "/" at the site root, or "/app/" when hosted under /app.
+      main.js derives the router base path from this value.
+    -->
+    <base href="/" />
+    <script type="importmap"></script>
+    <script type="module" src="main.js"></script>
+    <link rel="stylesheet" href="./app.css" />
+</head>
+
+<body style="margin: 0; overflow: hidden">
+    <div id="out"></div>
+</body>
+
+</html>

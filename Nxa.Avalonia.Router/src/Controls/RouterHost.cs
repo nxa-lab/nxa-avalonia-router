@@ -42,9 +42,18 @@ public class RouterHost : ContentControl
         if (a.Parameters.Count != b.Parameters.Count)
             return false;
 
+        if (a.Query.Count != b.Query.Count)
+            return false;
+
+        if (!string.Equals(a.Fragment, b.Fragment, StringComparison.Ordinal))
+            return false;
+
         return a.Parameters.All(x =>
-            b.Parameters.TryGetValue(x.Key, out var value) &&
-            Equals(x.Value, value));
+                   b.Parameters.TryGetValue(x.Key, out var value) &&
+                   Equals(x.Value, value)) &&
+               a.Query.All(x =>
+                   b.Query.TryGetValue(x.Key, out var value) &&
+                   Equals(x.Value, value));
     }
 
     private void OnNavigationChanged(RouteMatch match)
@@ -138,8 +147,8 @@ public class RouterHost : ContentControl
         _childOutlet?.AttachRouter(null);
         _childOutlet?.Content = null;
 
-        if (_router?.ActiveChild == _childRouter)
-            _router.ActiveChild = null;
+        if (_router is { } router && router.ActiveChild == _childRouter)
+            router.ActiveChild = null;
 
         if (_childRouter != null)
             _childRouter.Parent = null;

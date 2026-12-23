@@ -1,0 +1,12 @@
+<!-- Add this to the Info.plist of the macOS .app bundle. -->
+<key>CFBundleURLTypes</key>
+<array>
+    <dict>
+        <key>CFBundleURLName</key>
+        <string>com.nxa.router.playground</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+            <string>nxa</string>
+        </array>
+    </dict>
+</array>
