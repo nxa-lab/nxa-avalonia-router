@@ -7,6 +7,34 @@ namespace Nxa.Avalonia.Router.Tests;
 public class DeepLinkTests
 {
     [AvaloniaFact]
+    public void Router_CanBeAssignedAfterHostIsAttached()
+    {
+        var host = new RouterHost();
+        var window = new Window { Content = host };
+
+        // XAML declares the host first and the router is assigned in code behind.
+        window.Show();
+
+        var router = new Router
+        {
+            InitialRoute = "/home",
+            Routes =
+            [
+                new Route
+                {
+                    Path = "/home",
+                    PageFactory = _ => new TextBlock { Text = "home" }
+                }
+            ]
+        };
+
+        host.Router = router;
+
+        var page = Assert.IsType<TextBlock>(host.Content);
+        Assert.Equal("home", page.Text);
+    }
+
+    [AvaloniaFact]
     public void NavigateToUrl_ShowsMatchingPage()
     {
         var router = new Router

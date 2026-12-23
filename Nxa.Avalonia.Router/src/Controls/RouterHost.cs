@@ -180,8 +180,10 @@ public class RouterHost : ContentControl
         _isAttached = true;
         base.OnAttachedToLogicalTree(e);
 
-        if (Router.CurrentRoute == null)
-            Router.NavigateTo(Router.InitialRoute);
+        // The router can be assigned after the host is attached
+        // (for example when the host is declared in XAML).
+        if (_router is { } router && router.CurrentRoute == null)
+            router.NavigateTo(router.InitialRoute);
     }
 
     protected override void OnDetachedFromLogicalTree(
