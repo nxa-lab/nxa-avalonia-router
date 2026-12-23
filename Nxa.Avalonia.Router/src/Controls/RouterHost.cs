@@ -27,8 +27,17 @@ public class RouterHost : ContentControl
             _router = value ?? throw new ArgumentNullException(nameof(value));
             _router.NavigationChanged += OnNavigationChanged;
 
-            if (_isAttached && _router.CurrentRoute == null)
+            if (_router.CurrentRoute is { } currentRoute)
+            {
+                // The router navigated before it was assigned
+                // (for example a deep link handled during startup).
+                if (_router.MatchRoute(currentRoute) is { } match)
+                    OnNavigationChanged(match);
+            }
+            else if (_isAttached)
+            {
                 _router.NavigateTo(_router.InitialRoute);
+            }
         }
     }
 

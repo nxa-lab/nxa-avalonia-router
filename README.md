@@ -281,56 +281,149 @@ PageFactory = ctx =>
 
 ## Deep Linking
 
-Pass a URL received from the operating system to the router:
+Deep linking lets a URL such as `nxa://home/settings` start the app and
+navigate to `/home/settings`.
 
-- **Windows / Linux** – the URL arrives as a command line argument.
-- **macOS / mobile** – subscribe to the activatable lifetime.
+### 1. Pick a scheme
+
+Use a scheme unique to your app, for example `nxa` or `my-app`.
+
+### 2. Register the scheme with the OS
+
+Ready-to-use snippets for the playground are in
+[`docs/deep-linking`](docs/deep-linking/README.md):
+
+| Platform | Registration | How the URL arrives |
+| --- | --- | --- |
+| Linux | `docs/deep-linking/linux/install.sh` writes a `.desktop` file and calls `xdg-mime` | command line argument |
+| Windows | `docs/deep-linking/windows/register-url-handler.ps1` writes `HKCU\Software\Classes\nxa` | command line argument |
+| macOS | add `CFBundleURLTypes` from `docs/deep-linking/macos/Info.plist.snippet.xml` to the `.app` bundle | `IActivatableLifetime.Activated` |
+
+On Linux the registration can be checked with:
+
+```bash
+xdg-mime query default x-scheme-handler/nxa
+xdg-open 'nxa://home'
+```
+
+### 3. Receive the URL in the app
+
+Windows and Linux pass the URL as an argument. macOS and mobile deliver it
+through the activatable lifetime, both on cold start and while running.
 
 ```csharp
-// Windows and Linux
+// Windows / Linux
 var args = (Application.Current?.ApplicationLifetime
     as IClassicDesktopStyleApplicationLifetime)?.Args;
 
-var url = RouterUrlActivation.FromArgs(args);
+var launchUrl = RouterUrlActivation.FromArgs(args);
 
-if (url != null)
-    router.NavigateToUrl(url);
+if (launchUrl != null)
+    router.NavigateToUrl(launchUrl);
 
-// macOS and mobile
+// macOS / mobile
 RouterUrlActivation.Attach(
     Application.Current!,
     url => router.NavigateToUrl(url));
 ```
 
-Registration snippets for the `nxa://` scheme are in
-[`docs/deep-linking`](docs/deep-linking/README.md).
+`RouterHost` renders a route that was already navigated, so assigning the
+router and handling the URL can happen in either order.
+
+`NavigateToUrl` returns `false` when no route matches. Fall back to a known
+route when needed:
+
+```csharp
+if (!router.NavigateToUrl(url))
+    router.NavigateTo("/");
+```
+
+### 4. Optional: single instance
+
+By default every URL launch starts a new process. If you want a single window,
+forward the URL to the running instance with a named mutex plus a named pipe
+(or DBus activation on Linux) before creating the window.
 
 ## Browser URL Sync
 
-In an Avalonia browser (WebAssembly) app, keep the router in sync with the
-address bar:
+In an Avalonia browser (WebAssembly) app the address bar is the URL source of
+truth. `BrowserRouteUrlHistory` and `RouterUrlSync` keep it and the router in
+sync in both directions.
 
-```csharp
-var history = new BrowserRouteUrlHistory();
-var sync = new RouterUrlSync(router, history);
+### 1. Reference the browser target
 
-// Apply the URL the page was opened with.
-// The optional argument is used when the URL is the site root.
-sync.Pull("/");
+The package contains `lib/net10.0-browser1.0`, so a project targeting
+`net10.0-browser` (with `Avalonia.Browser`) gets `BrowserRouteUrlHistory`
+automatically.
+
+### 2. Configure the page
+
+`wwwroot/index.html` needs a `<base>` tag that matches where the app is
+hosted, so relative assets still load on deep links:
+
+```html
+<!-- hosted at the site root -->
+<base href="/" />
+
+<!-- hosted under /app -->
+<base href="/app/" />
 ```
 
-After that:
+`main.js` reads the same value to configure the router base path:
 
-- Router navigation calls `history.pushState`.
-- Browser back/forward (`popstate`) navigates the router.
-- Redirects and startup use `history.replaceState`.
+```js
+const basePath = new URL('.', document.baseURI).pathname.replace(/\/$/, '');
+await dotnetRuntime.runMain(config.mainAssemblyName, [basePath]);
+```
 
-`BrowserRouteUrlHistory` is included in the browser target of the package. Any
-other address bar (web view, in-app URL box) can implement `IRouteUrlHistory`
-and use the same `RouterUrlSync`.
+The host must also serve `index.html` for unknown paths (SPA fallback),
+otherwise refreshing `/dashboard/profile` returns 404.
 
-If the app is hosted under a sub path, pass it to the constructor:
-`new BrowserRouteUrlHistory("/app")`.
+### 3. Connect the router
+
+```csharp
+public MainView()
+{
+    var router = CreateRouter();
+
+    // Use "/app" when hosted under /app.
+    var history = new BrowserRouteUrlHistory();
+    var sync = new RouterUrlSync(router, history);
+
+    Content = new RouterHost { Router = router };
+
+    // Apply the URL the page was opened with.
+    // The argument is the fallback for the site root.
+    sync.Pull("/");
+}
+```
+
+### 4. What happens next
+
+| Action | Result |
+| --- | --- |
+| `router.NavigateTo("/settings")` | `history.pushState` for `/settings` |
+| Browser back / forward | `popstate` calls `router.NavigateTo(url)` |
+| Startup, redirects, unknown paths | `history.replaceState` |
+
+`RouterUrlSync` ignores the router event it caused itself, so a back/forward
+navigation does not add another history entry.
+
+Nested routers work too: the root router raises `UrlChanged` with the combined
+path (see [Nested URL Paths](#nested-url-paths)).
+
+### 5. Other address bars
+
+Implement `IRouteUrlHistory` (`GetCurrentPath`, `Push`, `Replace`,
+`PathChanged`) to sync any other URL source, such as a WebView or an in-app
+address box, and reuse `RouterUrlSync`:
+
+```csharp
+var sync = new RouterUrlSync(router, myHistory);
+sync.Pull();
+```
+
+A complete example is in `Playground.Browser`.
 
 ## Nested URL Paths
 

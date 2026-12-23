@@ -35,6 +35,32 @@ public class DeepLinkTests
     }
 
     [AvaloniaFact]
+    public void Router_PreNavigatedBeforeAssign_RendersPage()
+    {
+        var router = new Router
+        {
+            Routes =
+            [
+                new Route
+                {
+                    Path = "/home",
+                    PageFactory = _ => new TextBlock { Text = "home" }
+                }
+            ]
+        };
+
+        // Deep link handled before the host exists (for example in App startup).
+        router.NavigateToUrl("nxa://home");
+
+        var host = new RouterHost { Router = router };
+        var window = new Window { Content = host };
+        window.Show();
+
+        var page = Assert.IsType<TextBlock>(host.Content);
+        Assert.Equal("home", page.Text);
+    }
+
+    [AvaloniaFact]
     public void NavigateToUrl_ShowsMatchingPage()
     {
         var router = new Router
